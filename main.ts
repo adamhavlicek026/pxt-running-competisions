@@ -1,45 +1,56 @@
-
 type states = "end" | "running" | "ready"
+let state = "start"
 
-let state: states = "ready"
-let referenceLight = 0
 let startTime = 0
-let sampleSum = 0
 
-const thresholdLight = 30
+let time = 0
 
-// Změření referenčního světla
-for (let i = 0; i < 5; i++) {
-    sampleSum += input.lightLevel()
-    basic.pause(100)
-}
-
-referenceLight = sampleSum / 5
-
-// Nastavení komunikace
-radio.setFrequencyBand(67)
+const threshold = 50
 radio.setTransmitPower(4)
 radio.setGroup(67)
 
-// Přijetí příkazu k zastavení stopek
-radio.onReceivedValue(function (name, value) {
-    if (name == "STOP" && state == "running") {
+basic.showIcon(IconNames.Yes)
+
+radio.onReceivedString(function (msg) {
+
+    if (msg == "end" && state == "running") {
+
+        time = (input.runningTime() - startTime) / 1000
+
         state = "end"
-        let elapsed = control.millis() - startTime
-        basic.showNumber(elapsed)
+
     }
+
 })
 
-// Kontrola světla
-basic.forever(function () {
-    let actualLight = input.lightLevel()
+input.onButtonPressed(Button.A, function () {
 
-    if (state == "ready") {
-        if (referenceLight - actualLight > thresholdLight) {
-            startTime = control.millis()
-            state = "running"
-        }
+    state = "start"
+
+    basic.showIcon(IconNames.Yes)
+
+})
+
+basic.forever(function () {
+
+    if (state == "start" && input.lightLevel() < threshold) {
+
+        state = "running"
+
+        startTime = input.runningTime()
+
+        radio.sendString("running")
+
+        basic.showIcon(IconNames.Square)
+
+    } else if (state == "end") {
+
+
+
+        basic.showString("" + time + "s")
+
+        basic.pause(1000)
+
     }
 
-    basic.pause(50)
 })
